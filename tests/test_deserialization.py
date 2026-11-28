@@ -324,6 +324,31 @@ class TestFieldDeserialization:
         with pytest.raises(ValidationError):
             field.deserialize({})
 
+    def test_string_field_strip(self):
+        field = fields.String(strip=True)
+        assert field.deserialize("  foo \t\n") == "foo"
+        assert field.deserialize(b"  foo  ") == "foo"
+        assert field.deserialize("   ") == ""
+        assert field.deserialize("foo") == "foo"
+
+    def test_string_field_strip_still_rejects_non_strings(self):
+        field = fields.String(strip=True)
+        with pytest.raises(ValidationError) as excinfo:
+            field.deserialize(42)
+        assert excinfo.value.args[0] == "Not a valid string."
+
+    def test_string_field_strip_runs_before_validators(self):
+        field = fields.String(strip=True, validate=validate.Length(max=3))
+        assert field.deserialize("  foo  ") == "foo"
+
+    def test_string_field_does_not_strip_by_default(self):
+        field = fields.String()
+        assert field.deserialize("  foo  ") == "  foo  "
+
+    def test_string_field_strip_does_not_change_serialization(self):
+        field = fields.String(strip=True)
+        assert field.serialize("name", {"name": "  foo  "}) == "  foo  "
+
     def test_boolean_field_deserialization(self):
         field = fields.Boolean()
         assert field.deserialize(True) is True

@@ -884,6 +884,8 @@ class Tuple(Field[tuple]):
 class String(Field[str]):
     """A string field.
 
+    :param strip: If `True`, strip leading and trailing whitespace when deserializing.
+        Validators run on the stripped value. Serialization is unchanged.
     :param kwargs: The same keyword arguments that :class:`Field` receives.
     """
 
@@ -892,6 +894,10 @@ class String(Field[str]):
         "invalid": "Not a valid string.",
         "invalid_utf8": "Not a valid utf-8 string.",
     }
+
+    def __init__(self, *, strip: bool = False, **kwargs: Unpack[_BaseFieldKwargs]):
+        super().__init__(**kwargs)
+        self.strip = strip
 
     def _serialize(self, value, attr, obj, **kwargs) -> str | None:
         if value is None:
@@ -902,9 +908,12 @@ class String(Field[str]):
         if not isinstance(value, (str, bytes)):
             raise self.make_error("invalid")
         try:
-            return utils.ensure_text_type(value)
+            text = utils.ensure_text_type(value)
         except UnicodeDecodeError as error:
             raise self.make_error("invalid_utf8") from error
+        if self.strip:
+            text = text.strip()
+        return text
 
 
 class UUID(Field[uuid.UUID]):
