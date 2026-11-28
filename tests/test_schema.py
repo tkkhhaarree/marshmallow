@@ -2513,6 +2513,10 @@ class TestFromDict:
         Schema.from_dict({"foo": fields.Str()})
         Schema.from_dict({"bar": fields.Str()}, name="MyGeneratedSchema")
         assert len(class_registry._registry) == n_registry_entries
+        with pytest.raises(RegistryError):
+            class_registry.get_class("GeneratedSchema")
+        with pytest.raises(RegistryError):
+            class_registry.get_class("MyGeneratedSchema")
 
     def test_generated_schema_can_be_registered(self):
         Schema.from_dict(
@@ -2524,10 +2528,6 @@ class TestFromDict:
 
         result = OwnerSchema().load({"pet": {"name": "Rex"}})
         assert result == {"pet": {"name": "Rex"}}
-        with pytest.raises(RegistryError):
-            class_registry.get_class("GeneratedSchema")
-        with pytest.raises(RegistryError):
-            class_registry.get_class("MyGeneratedSchema")
 
     def test_meta_options_are_applied(self):
         class OrderedSchema(Schema):
