@@ -344,16 +344,19 @@ class Range(Validator):
         self.max_inclusive = max_inclusive
 
         # interpolate messages based on bound inclusivity
-        self.message_min = self.message_min.format(
-            min_op=self.message_gte if self.min_inclusive else self.message_gt
-        )
-        self.message_max = self.message_max.format(
-            max_op=self.message_lte if self.max_inclusive else self.message_lt
-        )
-        self.message_all = self.message_all.format(
-            min_op=self.message_gte if self.min_inclusive else self.message_gt,
-            max_op=self.message_lte if self.max_inclusive else self.message_lt,
-        )
+        min_op = self._min_op()
+        max_op = self._max_op()
+        self.message_min = self.message_min.format(min_op=min_op)
+        self.message_max = self.message_max.format(max_op=max_op)
+        self.message_all = self.message_all.format(min_op=min_op, max_op=max_op)
+
+    def _min_op(self) -> str:
+        """Words for the lower bound check, e.g. "greater than or equal to"."""
+        return self.message_gte if self.min_inclusive else self.message_gt
+
+    def _max_op(self) -> str:
+        """Words for the upper bound check, e.g. "less than or equal to"."""
+        return self.message_lte if self.max_inclusive else self.message_lt
 
     def _repr_args(self) -> str:
         return f"min={self.min!r}, max={self.max!r}, min_inclusive={self.min_inclusive!r}, max_inclusive={self.max_inclusive!r}"
