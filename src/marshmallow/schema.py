@@ -456,6 +456,7 @@ class Schema(metaclass=SchemaMeta):
         fields: dict[str, Field],
         *,
         name: str = "GeneratedSchema",
+        register: bool = False,
     ) -> type[Schema]:
         """Generate a `Schema <marshmallow.Schema>` class given a dictionary of fields.
 
@@ -466,18 +467,20 @@ class Schema(metaclass=SchemaMeta):
             PersonSchema = Schema.from_dict({"name": fields.Str()})
             print(PersonSchema().load({"name": "David"}))  # => {'name': 'David'}
 
-        Generated schemas are not added to the class registry and therefore cannot
-        be referred to by name in `Nested` fields.
+        By default, generated schemas are not added to the class registry and
+        therefore cannot be referred to by name in `Nested` fields. Pass
+        ``register=True`` to register the generated schema under ``name``.
 
 
         :param fields: Dictionary mapping field names to field instances.
         :param name: Optional name for the class, which will appear in
             the ``repr`` for the class.
+        :param register: Whether to add the generated schema to the class registry.
 
         .. versionadded:: 3.0.0
         """
         Meta = type(
-            "GeneratedMeta", (getattr(cls, "Meta", object),), {"register": False}
+            "GeneratedMeta", (getattr(cls, "Meta", object),), {"register": register}
         )
         return type(name, (cls,), {**fields.copy(), "Meta": Meta})
 
