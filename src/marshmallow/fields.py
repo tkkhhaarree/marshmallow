@@ -893,6 +893,14 @@ class String(Field[str]):
         "invalid_utf8": "Not a valid utf-8 string.",
     }
 
+    #: Strip whitespace on load; set from the schema's ``Meta.strip_strings``.
+    strip = False
+
+    def _bind_to_schema(self, field_name, parent):
+        super()._bind_to_schema(field_name, parent)
+        opts = getattr(self.parent, "opts", None)
+        self.strip = bool(opts and opts.strip_strings)
+
     def _serialize(self, value, attr, obj, **kwargs) -> str | None:
         if value is None:
             return None
@@ -902,9 +910,10 @@ class String(Field[str]):
         if not isinstance(value, (str, bytes)):
             raise self.make_error("invalid")
         try:
-            return utils.ensure_text_type(value)
+            text = utils.ensure_text_type(value)
         except UnicodeDecodeError as error:
             raise self.make_error("invalid_utf8") from error
+        return text.strip() if self.strip else text
 
 
 class UUID(Field[uuid.UUID]):

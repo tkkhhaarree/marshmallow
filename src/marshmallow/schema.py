@@ -212,6 +212,7 @@ class SchemaOpts:
         self.dateformat = getattr(meta, "dateformat", None)
         self.datetimeformat = getattr(meta, "datetimeformat", None)
         self.timeformat = getattr(meta, "timeformat", None)
+        self.strip_strings = getattr(meta, "strip_strings", False)
         self.render_module = getattr(meta, "render_module", json)
         self.index_errors = getattr(meta, "index_errors", True)
         self.include = getattr(meta, "include", {})
@@ -381,6 +382,10 @@ class Schema(metaclass=SchemaMeta):
         """Default format for `DateTime <marshmallow.fields.DateTime>` fields."""
         timeformat: typing.ClassVar[str]
         """Default format for `Time <marshmallow.fields.Time>` fields."""
+        strip_strings: typing.ClassVar[bool]
+        """If `True`, `String <marshmallow.fields.String>` fields strip leading and
+        trailing whitespace when deserializing.
+        """
 
         # FIXME: Use a more constrained type here.
         # ClassVar[RenderModule] doesn't work.

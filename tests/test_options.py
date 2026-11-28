@@ -163,3 +163,27 @@ class TestManyOption:
     def test_explicit_single(self):
         test = self.ManySchema(many=False)
         assert test.load({"foo": "bar"}) == {"foo": "bar"}
+
+
+class TestStripStrings:
+    class StripSchema(Schema):
+        name = fields.String()
+        email = fields.Email()
+
+        class Meta:
+            strip_strings = True
+
+    def test_strip_strings_strips_on_load(self):
+        result = self.StripSchema().load(
+            {"name": "  Ann \n", "email": " ann@example.com "}
+        )
+        assert result == {"name": "Ann", "email": "ann@example.com"}
+
+    def test_strip_strings_does_not_change_dump(self):
+        assert self.StripSchema().dump({"name": "  Ann "}) == {"name": "  Ann "}
+
+    def test_strings_are_not_stripped_by_default(self):
+        class PlainSchema(Schema):
+            name = fields.String()
+
+        assert PlainSchema().load({"name": "  Ann "}) == {"name": "  Ann "}
