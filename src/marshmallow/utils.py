@@ -76,7 +76,7 @@ def timestamp_ms(value: dt.datetime) -> float:
 
 def ensure_text_type(val: str | bytes) -> str:
     if isinstance(val, bytes):
-        val = val.decode("utf-8")
+        val = val.decode("utf-8", errors="replace")
     return str(val)
 
 

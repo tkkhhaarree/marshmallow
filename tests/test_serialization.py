@@ -621,6 +621,10 @@ class TestFieldSerialization:
         user.name = None
         assert field.serialize("name", user) is None
 
+    def test_string_field_serializes_bytes_that_are_not_utf8(self):
+        field = fields.String()
+        assert field.serialize("name", {"name": b"caf\xe9"}) == "caf�"
+
     def test_string_field_default_to_empty_string(self, user):
         field = fields.String(dump_default="")
         assert field.serialize("notfound", {}) == ""
