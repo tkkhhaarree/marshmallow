@@ -87,6 +87,22 @@ def test_set_value():
         utils.set_value(d, "foo.bar", 42)
 
 
+def test_set_value_custom_sep():
+    d: dict = {}
+    utils.set_value(d, "foo/bar", 42, sep="/")
+    assert d == {"foo": {"bar": 42}}
+
+    # with a custom separator, dots are part of the key
+    d = {}
+    utils.set_value(d, "a.b/c", 1, sep="/")
+    assert d == {"a.b": {"c": 1}}
+
+
+def test_set_value_empty_sep():
+    with pytest.raises(ValueError, match="sep"):
+        utils.set_value({}, "foo", 42, sep="")
+
+
 def test_is_collection():
     assert utils.is_collection([1, "foo", {}]) is True
     assert utils.is_collection(("foo", 2.3)) is True
