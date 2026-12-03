@@ -212,6 +212,7 @@ class SchemaOpts:
         self.dateformat = getattr(meta, "dateformat", None)
         self.datetimeformat = getattr(meta, "datetimeformat", None)
         self.timeformat = getattr(meta, "timeformat", None)
+        self.max_length = getattr(meta, "max_length", None)
         self.render_module = getattr(meta, "render_module", json)
         self.index_errors = getattr(meta, "index_errors", True)
         self.include = getattr(meta, "include", {})
@@ -381,6 +382,10 @@ class Schema(metaclass=SchemaMeta):
         """Default format for `DateTime <marshmallow.fields.DateTime>` fields."""
         timeformat: typing.ClassVar[str]
         """Default format for `Time <marshmallow.fields.Time>` fields."""
+        max_length: typing.ClassVar[int | None]
+        """Default maximum length for `String <marshmallow.fields.String>` fields.
+        Fields that declare their own validators keep them; this check is added on top.
+        """
 
         # FIXME: Use a more constrained type here.
         # ClassVar[RenderModule] doesn't work.

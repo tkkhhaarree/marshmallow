@@ -893,6 +893,13 @@ class String(Field[str]):
         "invalid_utf8": "Not a valid utf-8 string.",
     }
 
+    def _bind_to_schema(self, field_name: str, parent: Schema | Field) -> None:
+        super()._bind_to_schema(field_name, parent)
+        # Schema-wide default from `class Meta: max_length = ...`
+        max_length = getattr(self.root.opts, "max_length", None) if self.root else None
+        if max_length is not None:
+            self.validators.append(Length(max=max_length))
+
     def _serialize(self, value, attr, obj, **kwargs) -> str | None:
         if value is None:
             return None

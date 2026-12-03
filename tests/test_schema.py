@@ -2549,3 +2549,54 @@ def test_set_dict_class(dict_cls):
     result = MySchema().dump({"foo": "bar"})
     assert result == {"foo": "bar"}
     assert isinstance(result, dict_cls)
+
+
+class TestMetaMaxLength:
+    def test_max_length_applies_to_string_fields(self):
+        class NoteSchema(Schema):
+            class Meta:
+                max_length = 5
+
+            title = fields.Str()
+            count = fields.Int()
+
+        schema = NoteSchema()
+        assert schema.load({"title": "short", "count": 123456}) == {
+            "title": "short",
+            "count": 123456,
+        }
+        with pytest.raises(ValidationError) as excinfo:
+            schema.load({"title": "too long"})
+        assert excinfo.value.messages == {"title": ["Longer than maximum length 5."]}
+
+    def test_max_length_applies_inside_containers(self):
+        class TagsSchema(Schema):
+            class Meta:
+                max_length = 3
+
+            tags = fields.List(fields.Str())
+
+        with pytest.raises(ValidationError) as excinfo:
+            TagsSchema().load({"tags": ["ok", "toolong"]})
+        assert excinfo.value.messages == {
+            "tags": {1: ["Longer than maximum length 3."]}
+        }
+
+    def test_field_validators_are_kept(self):
+        class CodeSchema(Schema):
+            class Meta:
+                max_length = 10
+
+            code = fields.Str(validate=validate.Regexp(r"^[A-Z]+$"))
+
+        with pytest.raises(ValidationError) as excinfo:
+            CodeSchema().load({"code": "abc"})
+        assert excinfo.value.messages == {
+            "code": ["String does not match expected pattern."]
+        }
+
+    def test_no_max_length_by_default(self):
+        class TextSchema(Schema):
+            body = fields.Str()
+
+        assert TextSchema().load({"body": "x" * 10_000}) == {"body": "x" * 10_000}
