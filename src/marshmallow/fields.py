@@ -580,6 +580,18 @@ class Nested(Field):
                     self._schema.exclude = set_class(self.exclude) | set_class(original)
                 if self.many is not None:
                     self._schema.many = self.many
+                # Dotted load_only/dump_only from the parent ("author.email") apply to
+                # schema instances too, as they already do for classes and names below.
+                load_only = self._nested_normalized_option("load_only")
+                if load_only:
+                    self._schema.load_only = set_class(load_only) | set_class(
+                        self._schema.load_only
+                    )
+                dump_only = self._nested_normalized_option("dump_only")
+                if dump_only:
+                    self._schema.dump_only = set_class(dump_only) | set_class(
+                        self._schema.dump_only
+                    )
                 self._schema._init_fields()
             else:
                 if isinstance(nested, type) and issubclass(nested, Schema):
