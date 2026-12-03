@@ -2549,3 +2549,41 @@ def test_set_dict_class(dict_cls):
     result = MySchema().dump({"foo": "bar"})
     assert result == {"foo": "bar"}
     assert isinstance(result, dict_cls)
+
+
+def _camel(name: str) -> str:
+    first, *rest = name.split("_")
+    return first + "".join(part.title() for part in rest)
+
+
+class TestMetaKeyTransform:
+    class UserSchema(Schema):
+        class Meta:
+            key_transform = staticmethod(_camel)
+
+        first_name = fields.Str(required=True)
+        last_login = fields.Int()
+        email = fields.Str(data_key="EMAIL")
+
+    def test_dump_uses_transformed_keys(self):
+        dumped = self.UserSchema().dump(
+            {"first_name": "Ada", "last_login": 5, "email": "a@b.c"}
+        )
+        assert dumped == {"firstName": "Ada", "lastLogin": 5, "EMAIL": "a@b.c"}
+
+    def test_load_reads_transformed_keys(self):
+        loaded = self.UserSchema().load({"firstName": "Ada", "lastLogin": 5})
+        assert loaded == {"first_name": "Ada", "last_login": 5}
+
+    def test_untransformed_keys_are_unknown(self):
+        with pytest.raises(ValidationError) as excinfo:
+            self.UserSchema().load({"firstName": "Ada", "last_login": 5})
+        assert excinfo.value.messages == {"last_login": ["Unknown field."]}
+
+    def test_field_errors_use_transformed_keys(self):
+        with pytest.raises(ValidationError) as excinfo:
+            self.UserSchema().load({"lastLogin": "never"})
+        assert excinfo.value.messages == {
+            "firstName": ["Missing data for required field."],
+            "lastLogin": ["Not a valid integer."],
+        }
