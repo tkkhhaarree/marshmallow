@@ -514,7 +514,13 @@ class Nested(Field):
         If `True | False`, nested `[nested_field].schema.many` is overridden.
     :param unknown: Whether to exclude, include, or raise an error for unknown
         fields in the data. Use `EXCLUDE`, `INCLUDE` or `RAISE`.
+    :param partial: Whether the nested data may omit required fields: `True`, or a
+        collection of nested field names. Applied in addition to any ``partial``
+        passed to the parent's `load`, e.g. for an object that is always patched.
     :param kwargs: The same keyword arguments that :class:`Field` receives.
+
+    .. versionchanged:: 4.4.0
+        Add ``partial``.
     """
 
     #: Default error messages.
@@ -534,6 +540,7 @@ class Nested(Field):
         exclude: types.StrSequenceOrSet = (),
         many: bool | None = None,
         unknown: types.UnknownOption | None = None,
+        partial: bool | types.StrSequenceOrSet | None = None,
         **kwargs: Unpack[_BaseFieldKwargs],
     ):
         # Raise error if only or exclude is passed as string, not list of strings
@@ -548,6 +555,7 @@ class Nested(Field):
         self.exclude = exclude
         self.many = many
         self.unknown = unknown
+        self.partial = partial
         self._schema: Schema | None = None  # Cached Schema instance
         super().__init__(**kwargs)
 
@@ -652,6 +660,8 @@ class Nested(Field):
             Add ``partial`` parameter.
         """
         self._test_collection(value)
+        if partial is None:
+            partial = self.partial
         return self._load(value, partial=partial)
 
 

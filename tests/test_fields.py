@@ -330,6 +330,45 @@ class TestNestedField:
             with pytest.raises(ValidationError):
                 MySchema().load({"nested": {"x": 1}})
 
+    def test_nested_partial_true(self):
+        class AddressSchema(Schema):
+            street = fields.Str(required=True)
+            city = fields.Str(required=True)
+
+        class UserSchema(Schema):
+            name = fields.Str(required=True)
+            address = fields.Nested(AddressSchema, partial=True)
+
+        result = UserSchema().load({"name": "Ada", "address": {"city": "London"}})
+        assert result == {"name": "Ada", "address": {"city": "London"}}
+
+    def test_nested_partial_field_names(self):
+        class AddressSchema(Schema):
+            street = fields.Str(required=True)
+            city = fields.Str(required=True)
+
+        class UserSchema(Schema):
+            address = fields.Nested(AddressSchema, partial=("street",))
+
+        assert UserSchema().load({"address": {"city": "London"}}) == {
+            "address": {"city": "London"}
+        }
+        with pytest.raises(ValidationError) as excinfo:
+            UserSchema().load({"address": {"street": "Baker St"}})
+        assert excinfo.value.messages == {
+            "address": {"city": ["Missing data for required field."]}
+        }
+
+    def test_nested_partial_with_parent_partial_true(self):
+        class AddressSchema(Schema):
+            city = fields.Str(required=True)
+
+        class UserSchema(Schema):
+            name = fields.Str(required=True)
+            address = fields.Nested(AddressSchema, partial=True)
+
+        assert UserSchema().load({"address": {}}, partial=True) == {"address": {}}
+
     @pytest.mark.parametrize(
         ("param", "fields_list"), [("only", ["foo"]), ("exclude", ["bar"])]
     )
