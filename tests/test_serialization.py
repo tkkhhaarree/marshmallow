@@ -68,6 +68,29 @@ class TestFieldSerialization:
         with pytest.raises(AttributeError):
             field.serialize("key", user)
 
+    def test_callable_attribute(self, user):
+        field = fields.Str(attribute=lambda obj: obj.name.upper())
+        assert field.serialize("display_name", user) == user.name.upper()
+
+    def test_callable_attribute_in_schema(self):
+        class Owner:
+            def __init__(self, first, last):
+                self.first = first
+                self.last = last
+
+        class OwnerSchema(Schema):
+            first = fields.Str()
+            full_name = fields.Str(attribute=lambda o: f"{o.first} {o.last}")
+
+        assert OwnerSchema().dump(Owner("Ada", "Lovelace")) == {
+            "first": "Ada",
+            "full_name": "Ada Lovelace",
+        }
+
+    def test_callable_attribute_none_result(self, user):
+        field = fields.Str(attribute=lambda obj: None)
+        assert field.serialize("anything", user) is None
+
     def test_serialize_with_load_only_param(self):
         class AliasingUserSerializer(Schema):
             name = fields.String()

@@ -80,7 +80,7 @@ class _BaseFieldKwargs(typing.TypedDict, total=False):
     load_default: typing.Any
     dump_default: typing.Any
     data_key: str | None
-    attribute: str | None
+    attribute: str | typing.Callable[[typing.Any], typing.Any] | None
     validate: types.Validator | typing.Iterable[types.Validator] | None
     pre_load: types.PreLoadCallable | typing.Iterable[types.PreLoadCallable] | None
     post_load: types.PostLoadCallable | typing.Iterable[types.PostLoadCallable] | None
@@ -125,6 +125,8 @@ class Field(typing.Generic[_InternalT]):
         outputting multiple fields for a single attribute, or using keys/attributes
         that are invalid variable names, unsuitable for field names. In most cases,
         you should use ``data_key`` instead.
+        May also be a callable that receives the object being serialized and returns
+        the value, e.g. ``attribute=lambda user: user.profile.display_name``.
     :param validate: Validator or collection of validators that are called
         during deserialization. Validator takes a field's input value as
         its only parameter and returns a boolean.
@@ -161,6 +163,8 @@ class Field(typing.Generic[_InternalT]):
         Remove ``context`` property.
     .. versionchanged:: 4.3.0
         Add ``pre_load`` and ``post_load``.
+    .. versionchanged:: 4.4.0
+        ``attribute`` may be a callable.
     """
 
     # Some fields, such as Method fields and Function fields, are not expected
@@ -183,7 +187,7 @@ class Field(typing.Generic[_InternalT]):
         load_default: typing.Any = missing_,
         dump_default: typing.Any = missing_,
         data_key: str | None = None,
-        attribute: str | None = None,
+        attribute: str | typing.Callable[[typing.Any], typing.Any] | None = None,
         validate: types.Validator | typing.Iterable[types.Validator] | None = None,
         pre_load: (
             types.PreLoadCallable | typing.Iterable[types.PreLoadCallable] | None
@@ -259,6 +263,8 @@ class Field(typing.Generic[_InternalT]):
         :param accessor: A callable used to retrieve the value of `attr` from
             the object `obj`. Defaults to `marshmallow.utils.get_value`.
         """
+        if callable(self.attribute):
+            return self.attribute(obj)
         accessor_func = accessor or utils.get_value
         check_key = attr if self.attribute is None else self.attribute
         return accessor_func(obj, check_key, default)
