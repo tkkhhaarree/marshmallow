@@ -250,6 +250,33 @@ def test_load_many_invalid_input_type(val):
     assert e.value.valid_data == []
 
 
+def test_load_many_from_generator():
+    class Sch(Schema):
+        name = fields.Str()
+
+    rows = ({"name": name} for name in ("Mick", "Keith"))
+    assert Sch(many=True).load(rows) == [{"name": "Mick"}, {"name": "Keith"}]
+
+
+def test_load_many_from_tuple_and_iterator():
+    class Sch(Schema):
+        name = fields.Str()
+
+    data = ({"name": "Mick"}, {"name": "Keith"})
+    assert Sch(many=True).load(data) == [{"name": "Mick"}, {"name": "Keith"}]
+    assert Sch().load(iter(data), many=True) == [{"name": "Mick"}, {"name": "Keith"}]
+
+
+def test_load_many_from_generator_reports_item_errors():
+    class Sch(Schema):
+        name = fields.Str(required=True)
+
+    rows = (row for row in [{"name": "Mick"}, {}])
+    with pytest.raises(ValidationError) as e:
+        Sch(many=True).load(rows)
+    assert e.value.messages == {1: {"name": ["Missing data for required field."]}}
+
+
 @pytest.mark.parametrize("val", ([], tuple()))
 def test_load_many_empty_collection(val):
     class Sch(Schema):

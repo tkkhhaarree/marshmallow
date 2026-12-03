@@ -35,7 +35,7 @@ from marshmallow.orderedset import OrderedSet
 from marshmallow.utils import (
     get_value,
     is_collection,
-    is_sequence_but_not_string,
+    is_iterable_but_not_string,
     set_value,
 )
 
@@ -622,7 +622,9 @@ class Schema(metaclass=SchemaMeta):
         """
         index = index if self.opts.index_errors else None
         if many:
-            if not is_sequence_but_not_string(data):
+            # Any iterable of mappings is accepted (lists, tuples, generators, query
+            # results...), but not a single mapping or a string.
+            if not is_iterable_but_not_string(data) or isinstance(data, Mapping):
                 error_store.store_error([self.error_messages["type"]], index=index)
                 ret_l = []
             else:
@@ -730,6 +732,8 @@ class Schema(metaclass=SchemaMeta):
             This method returns the deserialized data rather than a ``(data, errors)`` tuple.
             A :exc:`ValidationError <marshmallow.exceptions.ValidationError>` is raised
             if invalid data are passed.
+        .. versionchanged:: 4.4.0
+            With ``many=True``, any iterable of mappings is accepted (e.g. a generator).
         """
         return self._do_load(
             data, many=many, partial=partial, unknown=unknown, postprocess=True
