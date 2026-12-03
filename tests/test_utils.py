@@ -148,3 +148,21 @@ def test_function_field_using_type_annotation():
     data = {"friends": "Clark;Alfred;Robin"}
     result = MySchema().load(data)
     assert result == {"friends": ["Clark", "Alfred", "Robin"]}
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["héllo", "héllo".encode(), bytearray("héllo".encode()), memoryview("héllo".encode())],
+)
+def test_ensure_text_type(value):
+    assert utils.ensure_text_type(value) == "héllo"
+
+
+@pytest.mark.parametrize("value", [b"\xff", bytearray(b"\xff"), memoryview(b"\xff")])
+def test_ensure_text_type_invalid_utf8_raises(value):
+    with pytest.raises(UnicodeDecodeError):
+        utils.ensure_text_type(value)
+
+
+def test_ensure_text_type_other_values():
+    assert utils.ensure_text_type(42) == "42"

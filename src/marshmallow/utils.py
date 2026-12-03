@@ -74,9 +74,15 @@ def timestamp_ms(value: dt.datetime) -> float:
     return timestamp(value) * 1000
 
 
-def ensure_text_type(val: str | bytes) -> str:
-    if isinstance(val, bytes):
-        val = val.decode("utf-8")
+def ensure_text_type(val: str | bytes | bytearray | memoryview) -> str:
+    """Return ``val`` as text.
+
+    Bytes-like values (``bytes``, ``bytearray``, ``memoryview``) are decoded as UTF-8.
+    Invalid UTF-8 raises :exc:`UnicodeDecodeError`, which fields turn into a
+    validation error. Anything else is passed to :func:`str`.
+    """
+    if isinstance(val, (bytes, bytearray, memoryview)):
+        val = bytes(val).decode("utf-8")
     return str(val)
 
 
